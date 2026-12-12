@@ -5,6 +5,8 @@
 #include <QDir>
 #include <QFile>
 #include <QImageReader>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLinearGradient>
 #include <QOpenGLContext>
 #include <QPainter>
@@ -15,6 +17,7 @@
 #include <QShowEvent>
 #include <QDebug>
 #include <cmath>
+#include <thread>
 
 #include <mpv/client.h>
 #include <mpv/render_gl.h>
@@ -430,8 +433,11 @@ WallpaperWindow::WallpaperWindow(
         });
     }
 
+    connect(&gnomeOverviewTimer_, &QTimer::timeout, this, &WallpaperWindow::syncGnomeOverview);
+
     if (config_.disableGnomeBg) {
         setGnomeBackgroundDisabled(true);
+        gnomeOverviewTimer_.start(4000);
     }
 }
 
@@ -442,36 +448,104 @@ void WallpaperWindow::setGnomeBackgroundDisabled(bool disable) {
     }
     const QString cacheDir = QDir::homePath() + "/.cache/live-wallpaper-widgets";
     QDir().mkpath(cacheDir);
-    const QString backupPath = cacheDir + "/gnome_bg_backup.txt";
+    const QString backupPath = cacheDir + "/gnome_bg_backup.json";
+
+    auto readGsetting = [](const QString& key) -> QString {
+        QProcess p;
+        p.start("gsettings", {"get", "org.gnome.desktop.background", key});
+        if (p.waitForFinished(1500) && p.exitCode() == 0) {
+            return QString::fromUtf8(p.readAllStandardOutput()).trimmed();
+        }
+        return {};
+    };
 
     if (disable) {
         if (!QFile::exists(backupPath)) {
-            QProcess p;
-            p.start("gsettings", {"get", "org.gnome.desktop.background", "picture-options"});
-            if (p.waitForFinished(1500) && p.exitCode() == 0) {
-                QString cur = QString::fromUtf8(p.readAllStandardOutput()).trimmed().remove('\'');
-                if (!cur.isEmpty() && cur != "none") {
-                    QFile bf(backupPath);
-                    if (bf.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-                        bf.write(cur.toUtf8());
+            QJsonObject obj;
+            obj["picture-options"] = readGsetting("picture-options");
+            obj["picture-uri"] = readGsetting("picture-uri");
+            obj["picture-uri-dark"] = readGsetting("picture-uri-dark");
+            QFile bf(backupPath);
+            if (bf.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+                bf.write(QJsonDocument(obj).toJson(QJsonDocument::Compact));
+            }
+        }
+        syncGnomeOverview();
+    } else {
+        gnomeOverviewTimer_.stop();
+        QFile bf(backupPath);
+        if (bf.open(QIODevice::ReadOnly)) {
+            const QJsonDocument doc = QJsonDocument::fromJson(bf.readAll());
+            bf.close();
+            if (doc.isObject()) {
+                const QJsonObject obj = doc.object();
+                for (const QString& k : QStringList{"picture-options", "picture-uri", "picture-uri-dark"}) {
+                    QString v = obj.value(k).toString().trimmed();
+                    if (!v.isEmpty()) {
+                        v.remove('\'');
+                        QProcess::execute("gsettings", {"set", "org.gnome.desktop.background", k, v});
                     }
                 }
             }
+        } else {
+            QProcess::execute("gsettings", {"set", "org.gnome.desktop.background", "picture-options", "zoom"});
         }
-        QProcess::execute("gsettings", {"set", "org.gnome.desktop.background", "picture-options", "none"});
-    } else {
-        QString prev = "zoom";
-        QFile bf(backupPath);
-        if (bf.open(QIODevice::ReadOnly)) {
-            const QString saved = QString::fromUtf8(bf.readAll()).trimmed().remove('\'');
-            if (!saved.isEmpty() && saved != "none") {
-                prev = saved;
-            }
-            bf.close();
-        }
-        QProcess::execute("gsettings", {"set", "org.gnome.desktop.background", "picture-options", prev});
         QFile::remove(backupPath);
     }
+}
+
+void WallpaperWindow::syncGnomeOverview() {
+    if (!config_.disableGnomeBg || !isVisible() || width() <= 0 || height() <= 0) {
+        return;
+    }
+    const QString desktop = qEnvironmentVariable("XDG_CURRENT_DESKTOP").toLower();
+    if (!desktop.contains("gnome")) {
+        return;
+    }
+    const QString cacheDir = QDir::homePath() + "/.cache/live-wallpaper-widgets";
+    QDir().mkpath(cacheDir);
+    gnomeOverviewFlip_ = 1 - gnomeOverviewFlip_;
+    const QString tmpPath = cacheDir + "/gnome_overview_tmp.png";
+    const QString outPath = QString("%1/gnome_overview_%2.png").arg(cacheDir).arg(gnomeOverviewFlip_);
+
+    QImage frame(size(), QImage::Format_RGB32);
+    frame.fill(Qt::black);
+    {
+        QPainter p(&frame);
+        if (colorBackdrop_ && colorBackdrop_->isVisible()) {
+            colorBackdrop_->render(&p);
+        } else if (!currentImage_.isNull()) {
+            const QImage scaled = currentImage_.scaled(size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+            p.drawImage(0, 0, scaled, qMax(0, (scaled.width() - width()) / 2), qMax(0, (scaled.height() - height()) / 2), width(), height());
+        } else if (mpvGl_) {
+            const QImage fb = grabFramebuffer();
+            if (!fb.isNull()) {
+                p.drawImage(rect(), fb);
+            }
+        }
+        if (edgeOverlay_ && edgeOverlay_->isVisible()) {
+            edgeOverlay_->render(&p, QPoint(), QRegion(), QWidget::DrawChildren);
+        }
+        if (widgetOverlay_ && widgetOverlay_->isVisible()) {
+            widgetOverlay_->render(&p, QPoint(), QRegion(), QWidget::DrawChildren);
+        }
+        if (terminal_ && terminal_->isVisible()) {
+            terminal_->render(&p, QPoint(), QRegion(), QWidget::DrawChildren);
+        }
+    }
+
+    const QImage opaque = frame.convertToFormat(QImage::Format_RGB888);
+    std::thread([opaque, tmpPath, outPath]() {
+        if (opaque.save(tmpPath, "PNG")) {
+            QFile::remove(outPath);
+            if (QFile::rename(tmpPath, outPath)) {
+                const QString uri = "file://" + outPath;
+                QProcess::execute("gsettings", {"set", "org.gnome.desktop.background", "picture-options", "zoom"});
+                QProcess::execute("gsettings", {"set", "org.gnome.desktop.background", "picture-uri", uri});
+                QProcess::execute("gsettings", {"set", "org.gnome.desktop.background", "picture-uri-dark", uri});
+            }
+        }
+    }).detach();
 }
 
 void WallpaperWindow::reloadConfigLive() {
@@ -1038,6 +1112,9 @@ void WallpaperWindow::applyLoadedMediaImmediate(const QString& path) {
     updateEdgeOverlay();
     if (activeScene_.scaleMode != "parallax" && !currentImage_.isNull()) {
         sampleStaticBackground(true);
+    }
+    if (config_.disableGnomeBg) {
+        QTimer::singleShot(250, this, &WallpaperWindow::syncGnomeOverview);
     }
 }
 

@@ -68,6 +68,7 @@ private:
     void applyLoadedMediaImmediate(const QString& path);
     void sampleStaticBackground(bool animate);
     void setGnomeBackgroundDisabled(bool disable);
+    void syncGnomeOverview();
     void loadCurrentItem();
     static void onMpvRenderUpdate(void* ctx);
 
@@ -93,6 +94,8 @@ private:
     QTimer contrastTimer_;
     QTimer mpvEventTimer_;
     QTimer transitionTimer_;
+    QTimer gnomeOverviewTimer_;
+    int gnomeOverviewFlip_ = 0;
     int transitionStage_ = 0; // 0=idle, 1=fading out to black, 2=waiting swap, 3=fading in from black
     double transitionAlpha_ = 0.0;
     bool mpvFileLoaded_ = false;

@@ -1771,7 +1771,20 @@ class CompanionWindow(Gtk.Window):
         return None
 
     def _restore_gnome_bg_if_needed(self) -> None:
-        backup = Path.home() / ".cache" / "live-wallpaper-widgets" / "gnome_bg_backup.txt"
+        cache_dir = Path.home() / ".cache" / "live-wallpaper-widgets"
+        backup_json = cache_dir / "gnome_bg_backup.json"
+        if backup_json.exists() and self._running_daemon_pid() is None:
+            try:
+                obj = json.loads(backup_json.read_text())
+                for k in ("picture-options", "picture-uri", "picture-uri-dark"):
+                    v = str(obj.get(k, "")).strip().strip("'")
+                    if v:
+                        subprocess.run(["gsettings", "set", "org.gnome.desktop.background", k, v], check=False)
+            except Exception:
+                pass
+            backup_json.unlink(missing_ok=True)
+            return
+        backup = cache_dir / "gnome_bg_backup.txt"
         if backup.exists() and self._running_daemon_pid() is None:
             prev = "zoom"
             try:

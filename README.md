@@ -14,7 +14,7 @@ A high-performance C++ (Qt6 + `libmpv` + X11/PTY/`evdev`) & Python (GTK3 Studio)
 ## One-Command Install
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/Perfect-Desktop.git && cd Perfect-Desktop && ./linux/install.sh
+git clone https://github.com/amirjavad2/Perfect-Desktop.git && cd Perfect-Desktop && ./linux/install.sh
 ```
 
 The interactive installer automatically detects your Linux distribution (`apt`, `dnf`, `pacman`, `zypper`) and desktop session (`X11` / `Wayland`), and **asks your permission before every system change**:

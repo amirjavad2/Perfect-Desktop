@@ -268,7 +268,7 @@ class FxPanel:
 
 class CompanionWindow(Gtk.Window):
     def __init__(self, config_path: Path, binary_path: Path) -> None:
-        super().__init__(title="Live Wallpaper Widgets v2.1.0 — Studio")
+        super().__init__(title="Perfect Desktop v2.1.0 — Studio")
         self.set_default_size(1020, 740)
         self.set_border_width(10)
 
@@ -1771,7 +1771,20 @@ class CompanionWindow(Gtk.Window):
         return None
 
     def _restore_gnome_bg_if_needed(self) -> None:
-        backup = Path.home() / ".cache" / "live-wallpaper-widgets" / "gnome_bg_backup.txt"
+        cache_dir = Path.home() / ".cache" / "live-wallpaper-widgets"
+        backup_json = cache_dir / "gnome_bg_backup.json"
+        if backup_json.exists() and self._running_daemon_pid() is None:
+            try:
+                obj = json.loads(backup_json.read_text())
+                for k in ("picture-options", "picture-uri", "picture-uri-dark"):
+                    v = str(obj.get(k, "")).strip().strip("'")
+                    if v:
+                        subprocess.run(["gsettings", "set", "org.gnome.desktop.background", k, v], check=False)
+            except Exception:
+                pass
+            backup_json.unlink(missing_ok=True)
+            return
+        backup = cache_dir / "gnome_bg_backup.txt"
         if backup.exists() and self._running_daemon_pid() is None:
             prev = "zoom"
             try:
@@ -1791,7 +1804,7 @@ class CompanionWindow(Gtk.Window):
             desktop_file.write_text(
                 "[Desktop Entry]\n"
                 "Type=Application\n"
-                "Name=Live Wallpaper Widgets\n"
+                "Name=Perfect Desktop\n"
                 "Comment=Live Wallpaper, Terminal Backgrounds & Desktop Widgets\n"
                 f'Exec="{self.binary_path}" --config "{self.config_path}"\n'
                 "X-GNOME-Autostart-enabled=true\n"

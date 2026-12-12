@@ -59,6 +59,20 @@ uninstall_app() {
     rm -f "$pid_file"
   fi
 
+  local bg_backup_json="$HOME/.cache/live-wallpaper-widgets/gnome_bg_backup.json"
+  if [[ -f "$bg_backup_json" ]] && command -v gsettings >/dev/null 2>&1; then
+    echo "Restoring GNOME desktop background from backup..."
+    python3 -c '
+import json, subprocess, sys
+from pathlib import Path
+obj = json.loads(Path(sys.argv[1]).read_text())
+for k in ("picture-options", "picture-uri", "picture-uri-dark"):
+    v = str(obj.get(k, "")).strip().strip("\x27")
+    if v:
+        subprocess.run(["gsettings", "set", "org.gnome.desktop.background", k, v], check=False)
+' "$bg_backup_json" || true
+    rm -f "$bg_backup_json"
+  fi
   local bg_backup="$HOME/.cache/live-wallpaper-widgets/gnome_bg_backup.txt"
   if [[ -f "$bg_backup" ]] && command -v gsettings >/dev/null 2>&1; then
     local prev
@@ -422,6 +436,13 @@ fi
 if [[ "$NO_BUILD" == false ]]; then
   echo ""
   if ask_yes_no "Configure and build C++ binary in '$SCRIPT_DIR/build'?" "y"; then
+    if [[ -f "$SCRIPT_DIR/build/CMakeCache.txt" ]]; then
+      cached_src="$(grep -E '^CMAKE_HOME_DIRECTORY:INTERNAL=' "$SCRIPT_DIR/build/CMakeCache.txt" 2>/dev/null | cut -d= -f2- || true)"
+      if [[ -n "$cached_src" && "$cached_src" != "$SCRIPT_DIR" ]]; then
+        echo "Detected moved/renamed project directory ('$cached_src' -> '$SCRIPT_DIR'). Cleaning stale build cache..."
+        rm -rf "$SCRIPT_DIR/build"
+      fi
+    fi
     cmake -S "$SCRIPT_DIR" -B "$SCRIPT_DIR/build" -DCMAKE_BUILD_TYPE=Release
     cmake --build "$SCRIPT_DIR/build" -j"$(nproc)"
     echo "Build complete! Binary: $SCRIPT_DIR/build/live_wallpaper_widgets"
