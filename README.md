@@ -1,4 +1,4 @@
-# Live Wallpaper Widgets (Linux)
+# Perfect-Desktop (Linux)
 
 A high-performance C++ (Qt6 + `libmpv` + X11/PTY/`evdev`) & Python (GTK3 Studio) live wallpaper, interactive background terminal, and customizable desktop widget suite for Linux.
 
@@ -14,7 +14,7 @@ A high-performance C++ (Qt6 + `libmpv` + X11/PTY/`evdev`) & Python (GTK3 Studio)
 ## One-Command Install
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/live-wallpaper-widgets.git && cd live-wallpaper-widgets && ./linux/install.sh
+git clone https://github.com/YOUR_USERNAME/Perfect-Desktop.git && cd Perfect-Desktop && ./linux/install.sh
 ```
 
 The interactive installer automatically detects your Linux distribution (`apt`, `dnf`, `pacman`, `zypper`) and desktop session (`X11` / `Wayland`), and **asks your permission before every system change**:
@@ -22,8 +22,9 @@ The interactive installer automatically detects your Linux distribution (`apt`, 
 - Installing required packages (`Qt6`, `libmpv`, `libX11`, `GTK3`, `NumPy`, `ping`)
 - Adding your user to the `input` group (optional, for background `evdev` game input)
 - Building the C++ engine
-- Adding **Live Wallpaper Widgets Studio** to your application menu
-- Installing terminal commands (`lww` and `live-wallpaper-widgets`) in `~/.local/bin`
+- Installing the bundled fonts (`Anurati`, `Lato`, `Orbitron`)
+- Adding **Perfect Desktop Studio** to your application menu
+- Installing terminal commands (`perfect-desktop` / `lww` and `live-wallpaper-widgets`) in `~/.local/bin`
 
 ### Dry-Run / Environment Check
 ```bash
@@ -43,7 +44,8 @@ Stops any running background daemon, restores your GNOME desktop background, rem
 ### 1. Launch the Studio UI
 If you installed the terminal commands or menu launcher:
 ```bash
-lww
+perfect-desktop
+# or: lww
 ```
 Or launch directly from the repo:
 ```bash

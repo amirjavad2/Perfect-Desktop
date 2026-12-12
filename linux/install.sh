@@ -70,10 +70,10 @@ uninstall_app() {
   fi
 
   local bin_dir="$HOME/.local/bin"
-  rm -f "$bin_dir/lww" "$bin_dir/live-wallpaper-widgets"
+  rm -f "$bin_dir/lww" "$bin_dir/live-wallpaper-widgets" "$bin_dir/perfect-desktop"
 
-  local menu_file="${XDG_DATA_HOME:-$HOME/.local/share}/applications/live-wallpaper-widgets.desktop"
-  rm -f "$menu_file"
+  local menu_file="${XDG_DATA_HOME:-$HOME/.local/share}/applications/perfect-desktop.desktop"
+  rm -f "$menu_file" "${XDG_DATA_HOME:-$HOME/.local/share}/applications/live-wallpaper-widgets.desktop"
 
   local autostart_file="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/live-wallpaper-widgets.desktop"
   rm -f "$autostart_file"
@@ -356,13 +356,13 @@ install_bundled_fonts() {
 install_desktop_entry() {
   echo ""
   local apps_dir="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
-  local desktop_file="$apps_dir/live-wallpaper-widgets.desktop"
-  if ask_yes_no "Add Live Wallpaper Widgets Studio to your application menu ('$desktop_file')?" "y"; then
+  local desktop_file="$apps_dir/perfect-desktop.desktop"
+  if ask_yes_no "Add Perfect Desktop Studio to your application menu ('$desktop_file')?" "y"; then
     mkdir -p "$apps_dir"
     cat > "$desktop_file" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Live Wallpaper Widgets Studio
+Name=Perfect Desktop Studio
 Comment=Configure Live Wallpaper, Terminal Backgrounds & Desktop Widgets
 Exec=python3 "$SCRIPT_DIR/python/companion_gui.py"
 Terminal=false
@@ -377,8 +377,12 @@ EOF
 install_terminal_commands() {
   echo ""
   local bin_dir="$HOME/.local/bin"
-  if ask_yes_no "Install terminal commands 'lww' (Studio GUI) and 'live-wallpaper-widgets' (engine) in '$bin_dir'?" "y"; then
+  if ask_yes_no "Install terminal commands 'perfect-desktop', 'lww' (Studio GUI) and 'live-wallpaper-widgets' (engine) in '$bin_dir'?" "y"; then
     mkdir -p "$bin_dir"
+    cat > "$bin_dir/perfect-desktop" <<EOF
+#!/usr/bin/env bash
+exec python3 "$SCRIPT_DIR/python/companion_gui.py" "\$@"
+EOF
     cat > "$bin_dir/lww" <<EOF
 #!/usr/bin/env bash
 exec python3 "$SCRIPT_DIR/python/companion_gui.py" "\$@"
@@ -387,8 +391,8 @@ EOF
 #!/usr/bin/env bash
 exec "$SCRIPT_DIR/build/live_wallpaper_widgets" "\$@"
 EOF
-    chmod +x "$bin_dir/lww" "$bin_dir/live-wallpaper-widgets"
-    echo "Installed terminal commands: $bin_dir/lww , $bin_dir/live-wallpaper-widgets"
+    chmod +x "$bin_dir/perfect-desktop" "$bin_dir/lww" "$bin_dir/live-wallpaper-widgets"
+    echo "Installed terminal commands: $bin_dir/perfect-desktop , $bin_dir/lww , $bin_dir/live-wallpaper-widgets"
     if [[ ":$PATH:" != *":$bin_dir:"* ]]; then
       echo "Note: '$bin_dir' is not currently in your PATH. Add 'export PATH=\"\$HOME/.local/bin:\$PATH\"' to ~/.bashrc or ~/.zshrc."
     fi

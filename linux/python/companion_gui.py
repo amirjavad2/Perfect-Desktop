@@ -268,7 +268,7 @@ class FxPanel:
 
 class CompanionWindow(Gtk.Window):
     def __init__(self, config_path: Path, binary_path: Path) -> None:
-        super().__init__(title="Live Wallpaper Widgets v2.1.0 — Studio")
+        super().__init__(title="Perfect Desktop v2.1.0 — Studio")
         self.set_default_size(1020, 740)
         self.set_border_width(10)
 
@@ -1791,7 +1791,7 @@ class CompanionWindow(Gtk.Window):
             desktop_file.write_text(
                 "[Desktop Entry]\n"
                 "Type=Application\n"
-                "Name=Live Wallpaper Widgets\n"
+                "Name=Perfect Desktop\n"
                 "Comment=Live Wallpaper, Terminal Backgrounds & Desktop Widgets\n"
                 f'Exec="{self.binary_path}" --config "{self.config_path}"\n'
                 "X-GNOME-Autostart-enabled=true\n"
