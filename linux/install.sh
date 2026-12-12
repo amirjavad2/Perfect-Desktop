@@ -78,8 +78,14 @@ uninstall_app() {
   local autostart_file="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/live-wallpaper-widgets.desktop"
   rm -f "$autostart_file"
 
+  local fonts_dir="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/live-wallpaper-widgets"
+  if [[ -d "$fonts_dir" ]]; then
+    rm -rf "$fonts_dir"
+    command -v fc-cache >/dev/null 2>&1 && fc-cache -f "$HOME/.local/share/fonts" >/dev/null 2>&1 || true
+  fi
+
   rm -rf "$SCRIPT_DIR/build" "$HOME/.cache/live-wallpaper-widgets"
-  echo "Removed app binaries, launchers, autostart, build, and cache."
+  echo "Removed app binaries, launchers, autostart, bundled fonts, build, and cache."
 
   if id -nG "$USER" | grep -qw "input"; then
     if ask_yes_no "Undo 'input' group permission ('sudo gpasswd -d $USER input')?" "n"; then
@@ -324,6 +330,29 @@ configure_evdev() {
   fi
 }
 
+install_bundled_fonts() {
+  echo ""
+  local repo_root
+  repo_root="$(cd "$SCRIPT_DIR/.." && pwd)"
+  shopt -s nullglob
+  local font_files=("$repo_root"/*.ttf "$repo_root"/*.otf)
+  shopt -u nullglob
+  if [[ ${#font_files[@]} -eq 0 ]]; then
+    return 0
+  fi
+  local fonts_dir="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/live-wallpaper-widgets"
+  if ask_yes_no "Install ${#font_files[@]} bundled fonts (Anurati, Lato, Orbitron) to '$fonts_dir'?" "y"; then
+    mkdir -p "$fonts_dir"
+    cp -f "${font_files[@]}" "$fonts_dir/"
+    if command -v fc-cache >/dev/null 2>&1; then
+      fc-cache -f "$fonts_dir" >/dev/null 2>&1 || true
+    fi
+    echo "Installed bundled fonts to: $fonts_dir"
+  else
+    echo "Skipped installing bundled fonts."
+  fi
+}
+
 install_desktop_entry() {
   echo ""
   local apps_dir="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
@@ -397,5 +426,6 @@ if [[ "$NO_BUILD" == false ]]; then
   fi
 fi
 
+install_bundled_fonts
 install_desktop_entry
 install_terminal_commands
