@@ -1,0 +1,116 @@
+{
+  "workspace_mode": "per_workspace",
+  "max_workspaces": 10,
+  "media_folder": "~/Pictures",
+  "shuffle": true,
+  "shuffle_interval_seconds": 50,
+  "recursive": true,
+  "pause_when_covered": true,
+  "mute_video": true,
+  "terminal_alpha": 105,
+  "global_input": true,
+  "global_input_start_active": true,
+  "workspaces": {
+    "0": {
+      "type": "terminal",
+      "adopt_workspace_mode": true,
+      "use_general_folders": true,
+      "use_workspace_folders": true,
+      "media_selection_mode": "folder",
+      "folders": [
+        "~/Pictures"
+      ],
+      "folder": "~/Pictures",
+      "single_media_path": "",
+      "media_files": [],
+      "shuffle": true,
+      "shuffle_interval_seconds": 50,
+      "scale_mode": "fill",
+      "command": "btop",
+      "terminal_alpha": 95,
+      "mouse_to_arrows": false
+    },
+    "1": {
+      "type": "terminal",
+      "folder": "~/Pictures",
+      "shuffle": true,
+      "command": "python3 /home/j/Documents/live-wallpaper-widgets/2048.py",
+      "terminal_alpha": 110,
+      "auto_restart": true,
+      "restart_delay_ms": 3000,
+      "restart_trigger_text": "GAME OVER",
+      "mouse_to_arrows": true
+    },
+    "2": {
+      "type": "terminal",
+      "folder": "~/Pictures",
+      "shuffle": true,
+      "command": "cmatrix",
+      "terminal_alpha": 80,
+      "auto_restart": false,
+      "restart_delay_ms": 3000,
+      "restart_trigger_text": "GAME OVER",
+      "mouse_to_arrows": false
+    },
+    "3": {
+      "type": "media",
+      "folder": "~/Pictures",
+      "shuffle": true
+    },
+    "4": {
+      "type": "media",
+      "folder": "~/Pictures",
+      "shuffle": true
+    },
+    "5": {
+      "type": "media",
+      "folder": "~/Pictures",
+      "shuffle": true
+    },
+    "6": {
+      "type": "media",
+      "folder": "~/Pictures",
+      "shuffle": true
+    },
+    "7": {
+      "type": "media",
+      "folder": "~/Pictures",
+      "shuffle": true
+    },
+    "8": {
+      "type": "media",
+      "folder": "~/Pictures",
+      "shuffle": true
+    },
+    "9": {
+      "type": "media",
+      "folder": "~/Pictures",
+      "shuffle": true
+    },
+    "default": {
+      "type": "media",
+      "folder": "~/Pictures",
+      "shuffle": true
+    }
+  },
+  "dark_mode": true,
+  "media_folders": [
+    "~/Pictures",
+    "/home/j/.config/variety/Favorites"
+  ],
+  "scale_mode": "smart_center",
+  "parallax_small_strength": 0.06,
+  "parallax_equal_zoom": 0.15,
+  "parallax_equal_strength": 0.08,
+  "parallax_big_strength": 0.35,
+  "parallax_smoothness": 0.12,
+  "parallax_allow_blank": true,
+  "parallax_blank_value": 0.0,
+  "parallax_blank_unit": "pixels",
+  "parallax_easing": "ease_out",
+  "edge_fade_enabled": false,
+  "edge_fade_size_px": 120,
+  "edge_mirror_enabled": true,
+  "edge_mirror_fade_px": 160,
+  "edge_mirror_opacity": 0.85
+}

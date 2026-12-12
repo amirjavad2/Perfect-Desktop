@@ -1,0 +1,67 @@
+{
+  "showstoppers": [
+    {
+      "id": "SS-01",
+      "title": "WallpaperService Visibility Gate - Critical",
+      "description": "Without an onVisibilityChanged gate that genuinely stops rendering when the wallpaper is not visible (home screen switched, other app open, lock screen active), the wallpaper renders continuously at 60fps even when hidden. This is the #1 battery killer identified in postmortems (~79mAh/hour on Pixel 8a-class devices). Google's own 'Live effects' feature limits animations to 3-4 seconds for this reason.",
+      "severity": "CRITICAL",
+      "current_status": "Not yet implemented in spec; only basic awareness present"
+    },
+    {
+      "id": "SS-02",
+      "title": "Android 13+ Permission Model Breakage",
+      "description": "READ_EXTERNAL_STORAGE split into three permissions (images, videos, audio) without a wallpaper-specific alternative. Wallpaper import/export, custom Material You colors, and third-party launcher wallpaper picker all broken on Android 13+. Postmortem shows this is an 'ongoing issue' with Google discussing fixes but no guaranteed timeline.",
+      "severity": "CRITICAL",
+      "current_status": "Min SDK 26 in spec; Android 13+ impact not addressed in architecture"
+    },
+    {
+      "id": "SS-03",
+      "title": "Choreographer Callback Leak / Double-Registration",
+      "description": "Choreographer FrameCallback registered only in onVisibilityChanged(false) causes double-registration on screen rotation when only one lifecycle method removes the callback. Results in IllegalStateException from lockCanvas after surface destroyed, memory leaks, and render thread hangs. Postmortem shows this causes crashes that are difficult to reproduce and debug.",
+      "severity": "CRITICAL",
+      "current_status": "Not addressed in spec; requires explicit double-removal in both onVisibilityChanged AND onSurfaceDestroyed"
+    },
+    {
+      "id": "SS-04",
+      "title": "Touch Event Scope Across Launchers",
+      "description": "Live wallpaper receiving touch events on launcher icons instead of only empty spaces. On Lollipop+, wallpaper still has focus on recent tasks screen. Google considers taps on launcher icons as 'intended behavior' (Won't Fix). The fix using onCommand with COMMAND_TAP is inconsistent across launchers.",
+      "severity": "CRITICAL",
+      "current_status": "Spec acknowledges risk but no robust cross-launcher strategy defined"
+    },
+    {
+      "id": "SS-05",
+      "title": "Memory Leak from Repeated Wallpaper Reselection",
+      "description": "Memory usage increases each time the same live wallpaper is reselected. GIF handling with Movie.decodeStream() causes growing memory footprint. onDestroy not called when setting same wallpaper again. Bitmap.recycle() not called before reloading. Leak Canary detects Wallpaper instance leaking via IWallpaperEngineWrapper.",
+      "severity": "CRITICAL",
+      "current_status": "Spec acknowledges risk but no cleanup strategy defined in widget lifecycle"
+    }
+  ],
+  "risk_mitigation_gaps": "Battery optimization Doze can kill WallpaperService; no foreground service lifecycle strategy or battery optimization exemption defined. Canvas + ExoPlayer + Room create unmanaged memory pressure with no pooling/recycling strategy. Lock screen widget support deprecation timeline undefined with no graceful degradation path. CSS parser not compiled to cached render objects; risk of per-frame re-parsing. ExoPlayer video/GIF frame rate has no alignment strategy with Canvas render loop, risking A/V sync issues and battery overconsumption.",
+  "go_no_go_criteria": {
+    "gate_1_render": {
+      "name": "Render Performance Gate",
+      "description": "Wallpaper must maintain < 16ms/frame (60fps) on mid-range device when visible, and < 5% battery/hour when invisible (visibility gate active). Must pass with all three gates (visibility, idle, thermal) engaged.",
+      "pass_criteria": "dumpsys gfxinfo shows ~12-15ms/frame average; Battery Historian shows < 5mAh/hour when invisible",
+      "fail_action": "HALT: Disable render loop entirely until fixed; reduce frame rate to 30fps cap"
+    },
+    "gate_2_memory": {
+      "name": "Memory Pressure Gate",
+      "description": "Wallpaper must not leak memory on repeated reselection. Must stay < 50MB RAM after 10 consecutive wallpaper reselections. Leak Canary must show 0 leaks.",
+      "pass_criteria": "RAM stable within ±5MB across 10 reselections; Leak Canary clean",
+      "fail_action": "HALT: Fix memory leak pattern before proceeding; identify and fix root cause"
+    },
+    "gate_3_touch": {
+      "name": "Touch Interaction Gate",
+      "description": "Widget touches must be reliably received on tap targets; no taps on launcher icons. Must work on at least 2 major launchers (Pixel Launcher, Nova Launcher).",
+      "pass_criteria": "95%+ of taps on widget targets received; 0% of taps on empty spaces routed to launcher icons",
+      "fail_action": "HALT: Fix touch dispatch; document which launchers are unsupported"
+    },
+    "gate_4_android13": {
+      "name": "Android 13+ Compatibility Gate",
+      "description": "Wallpaper must install and function on Android 13+ without crashes. Import/export must work or gracefully degrade. Must not throw SecurityException on READ_MEDIA_* permissions.",
+      "pass_criteria": "Install + set wallpaper on Android 13, 14, 15; no SecurityException; import/export either works or shows informative UI",
+      "fail_action": "HALT: Fix permission strategy before proceeding; either fix API usage or add compatibility shim"
+    }
+  },
+  "realistic_mvp": "Home screen profile with static image wallpaper + Task widget + basic styling (solid/gradient/glass) + Room database + companion app for profile/widget management. Lock screen profile deferred to v0.2. Video/GIF support deferred to v0.2. Battery optimization exclusion added as opt-in setting. Minimal viable: wallpaper renders, widgets update via Flow, styles apply from JSON, companion app CRUD works."
+}

@@ -1,0 +1,18 @@
+# Compiled C++ build & binaries
+linux/build/
+**/build/
+*.o
+*.so
+
+# Python cache
+__pycache__/
+**/__pycache__/
+*.pyc
+
+# Local user state & downloaded wallpapers
+linux/config/.last_profile.json
+linux/config/.downloaded_ids.json
+linux/config/profiles/
+linux/versions/**/config/.last_profile.json
+linux/versions/**/config/.downloaded_ids.json
+linux/versions/**/config/profiles/

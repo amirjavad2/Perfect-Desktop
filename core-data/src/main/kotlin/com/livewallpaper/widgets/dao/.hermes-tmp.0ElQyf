@@ -1,0 +1,140 @@
+# DAOs - Live Wallpaper Widgets
+
+## TaskDao.kt
+
+```kotlin
+@Dao
+interface TaskDao {
+    @Query("SELECT * FROM tasks WHERE profileId = :profileId ORDER BY isCompleted ASC, order ASC, createdAt ASC")
+    fun getAllByProfile(profileId: Long): Flow<List<Task>>
+
+    @Query("SELECT * FROM tasks WHERE id = :id")
+    fun getById(id: Long): Task?
+
+    @Query("SELECT COUNT(*) FROM tasks WHERE profileId = :profileId AND isCompleted = false")
+    fun countActive(profileId: Long): Flow<Long>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(task: Task)
+
+    @Query("DELETE FROM tasks WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("UPDATE tasks SET isCompleted = :isCompleted, updatedAt = CAST(unixepoch('now') * 1000 AS INTEGER), order = :order WHERE id = :id")
+    suspend fun update(id: Long, isCompleted: Boolean, order: Int)
+
+    @Query("UPDATE tasks SET isCompleted = :isCompleted, updatedAt = CAST(unixepoch('now') * 1000 AS INTEGER) WHERE id = :id")
+    suspend fun completeTask(id: Long, isCompleted: Boolean)
+}
+```
+
+---
+
+## ReminderDao.kt
+
+```kotlin
+@Dao
+interface ReminderDao {
+    @Query("SELECT * FROM reminders WHERE taskId = :taskId")
+    fun getByTaskId(taskId: Long): Flow<List<Reminder>>
+
+    @Query("SELECT * FROM reminders WHERE dueDate > CAST(unixepoch('now') * 1000 AS INTEGER) AND alertEnabled = true")
+    fun getActiveReminders: Flow<List<Reminder>>
+
+    @Query("SELECT * FROM reminders WHERE id = :id")
+    fun getById(id: Long): Reminder?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(reminder: Reminder)
+
+    @Query("DELETE FROM reminders WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+```
+
+---
+
+## ProfileDao.kt
+
+```kotlin
+@Dao
+interface ProfileDao {
+    @Query("SELECT * FROM profiles")
+    fun getAll: Flow<List<Profile>>
+
+    @Query("SELECT * FROM profiles WHERE id = :id")
+    fun getById(id: Long): Profile?
+
+    @Query("UPDATE profiles SET isActive = :isActive WHERE id = :id")
+    suspend fun setActive(id: Long, isActive: Boolean)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(profile: Profile)
+
+    @Query("DELETE FROM profiles WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+```
+
+---
+
+## WidgetConfigDao.kt
+
+```kotlin
+@Dao
+interface WidgetConfigDao {
+    @Query("SELECT * FROM widget_configs WHERE profileId = :profileId")
+    fun getAllByProfile(profileId: Long): Flow<List<WidgetConfig>>
+
+    @Query("SELECT * FROM widget_configs WHERE id = :id")
+    fun getById(id: Long): WidgetConfig?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(config: WidgetConfig)
+
+    @Query("DELETE FROM widget_configs WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("UPDATE widget_configs isEnabled = :isEnabled WHERE id = :id")
+    suspend fun setEnabled(id: Long, isEnabled: Boolean)
+}
+```
+
+---
+
+## QuoteDao.kt
+
+```kotlin
+@Dao
+interface QuoteDao {
+    @Query("SELECT * FROM quotes WHERE language = :language ORDER BY random() LIMIT 1")
+    fun getRandomQuote(language: String): Flow<Quote?>
+
+    @Query("SELECT * FROM quotes WHERE category = :category")
+    fun getQuotesByCategory(category: String): Flow<List<Quote>>
+
+    @Query("SELECT * FROM quotes")
+    fun getAll: Flow<List<Quote>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(quote: Quote)
+
+    @Query("UPDATE quotes SET text = :text, author = :author WHERE id = :id")
+    suspend fun update(id: Long, text: String, author: String?)
+}
+```
+
+---
+
+## QuoteCategoryDao.kt
+
+```kotlin
+@Dao
+interface QuoteCategoryDao {
+    @Query("SELECT * FROM quote_categories")
+    fun getAll: Flow<List<QuoteCategory>>
+
+    @Query("SELECT * FROM quote_categories WHERE id = :id")
+    fun getById(id: Int): QuoteCategory?
+}
+```
